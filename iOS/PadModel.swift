@@ -10,6 +10,15 @@ final class PadModel: ObservableObject {
     @Published var settings: GestureEngine.Settings { didSet { save(); engine.settings = settings } }
     @Published var haptics: Bool { didSet { UserDefaults.standard.set(haptics, forKey: "haptics") } }
 
+    @Published var color: PadColor { didSet { UserDefaults.standard.set(color.rawValue, forKey: "padColor") } }
+    @Published var orientation: PadOrientation {
+        didSet {
+            UserDefaults.standard.set(orientation.rawValue, forKey: "padOrientation")
+            engine.reset()
+            updateOrientation()
+        }
+    }
+
     let engine = GestureEngine()
     private let client = PadClient(phoneName: UIDevice.current.name, store: KeychainStore())
     private let impact = UIImpactFeedbackGenerator(style: .light)
@@ -22,6 +31,8 @@ final class PadModel: ObservableObject {
         d.register(defaults: ["pointer": 1.0, "scroll": 1.0, "haptics": true])
         settings = .init(pointerSpeed: d.double(forKey: "pointer"), scrollSpeed: d.double(forKey: "scroll"))
         haptics = d.bool(forKey: "haptics")
+        color = d.string(forKey: "padColor").flatMap(PadColor.init) ?? .black
+        orientation = d.string(forKey: "padOrientation").flatMap(PadOrientation.init) ?? .left
         engine.settings = settings
         engine.send = { [client] in client.send($0) }
         engine.onTap = { [weak self] in if self?.haptics == true { self?.impact.impactOccurred() } }
@@ -44,6 +55,15 @@ final class PadModel: ObservableObject {
             UIApplication.shared.isIdleTimerDisabled = false
         }
         state = new
+        updateOrientation()
+    }
+
+    /// 只有触控板界面用所选方向，其他界面一律竖屏
+    private func updateOrientation() {
+        switch state {
+        case .connected, .reconnecting: AppDelegate.lock(orientation.mask)
+        default: AppDelegate.lock(.portrait)
+        }
     }
 
     func connect(_ c: Computer) {

@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct TouchPadApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @StateObject private var model = PadModel()
     @Environment(\.scenePhase) private var phase
 
@@ -100,7 +101,7 @@ struct PadView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color(white: 0.06)
+            model.color.color
             TouchSurface(engine: model.engine)
             if model.state == .reconnecting {
                 Text("正在重新连接…")
@@ -110,19 +111,23 @@ struct PadView: View {
             }
             Button { showSettings = true } label: {
                 Image(systemName: "slider.horizontal.3")
-                    .foregroundStyle(.white.opacity(0.35))
+                    .foregroundStyle(.primary.opacity(0.35))
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("设置")
             .padding(16)
         }
+        .rotationEffect(.degrees(model.orientation.isFlipped ? 180 : 0))
         .ignoresSafeArea()
         .statusBarHidden()
         // 底边不延迟系统手势，否则底部横条无法自动隐藏
         .defersSystemGestures(on: [.top, .leading, .trailing])
         .persistentSystemOverlays(.hidden)
-        .preferredColorScheme(.dark)
-        .sheet(isPresented: $showSettings) { SettingsView(model: model) }
+        .preferredColorScheme(model.color.scheme)
+        .sheet(isPresented: $showSettings) {
+            SettingsView(model: model)
+                .rotationEffect(.degrees(model.orientation.isFlipped ? 180 : 0))
+        }
     }
 }
 
@@ -133,6 +138,24 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("触控板颜色", selection: $model.color) {
+                        ForEach(PadColor.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("触控板颜色")
+                }
+                Section {
+                    Picker("触控板方向", selection: $model.orientation) {
+                        ForEach(PadOrientation.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("触控板方向")
+                } footer: {
+                    Text("手机顶部（灵动岛一侧）的朝向。")
+                }
                 Section("光标速度微调") { Slider(value: $model.settings.pointerSpeed, in: 0.4...2.5) }
                 Section("滚动速度微调") { Slider(value: $model.settings.scrollSpeed, in: 0.4...2.5) }
                 Section {
