@@ -1,0 +1,4 @@
+BUNDLE_PREFIX = dev.iostouchpad
+CODE_SIGN_STYLE = Automatic
+// 在 Config/Local.xcconfig 里写一行 DEVELOPMENT_TEAM = 你的TeamID
+#include? "Local.xcconfig"

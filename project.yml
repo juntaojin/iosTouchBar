@@ -1,0 +1,54 @@
+name: iosTouchPad
+options:
+  deploymentTarget: {iOS: "17.0", macOS: "14.0"}
+configFiles: {Debug: Config/Base.xcconfig, Release: Config/Base.xcconfig}
+settings:
+  base: {SWIFT_VERSION: "5.0", MARKETING_VERSION: "0.1", CURRENT_PROJECT_VERSION: "1"}
+targets:
+  TouchPad:
+    type: application
+    platform: iOS
+    sources: [Shared, iOS]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).phone
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: build/gen/iOS-Info.plist
+      properties:
+        CFBundleDisplayName: 触控板
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
+        NSLocalNetworkUsageDescription: 用于查找并连接同一网络中的电脑。
+        NSBonjourServices: [_iostouchpad._tcp]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  TouchPadReceiver:
+    type: application
+    platform: macOS
+    sources: [Shared, Mac]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).receiver
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: build/gen/Mac-Info.plist
+      properties:
+        CFBundleDisplayName: 触控板接收端
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        NSLocalNetworkUsageDescription: 用于接收 iPhone 触控板的连接。
+        NSBonjourServices: [_iostouchpad._tcp]
+  Tests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Shared, Tests, Mac/PadServer.swift, Mac/ClickCounter.swift, iOS/PadClient.swift]
+    settings:
+      base: {GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).tests}
+schemes:
+  TouchPad: {build: {targets: {TouchPad: all}}}
+  TouchPadReceiver: {build: {targets: {TouchPadReceiver: all}}}
+  Tests: {build: {targets: {Tests: [test]}}, test: {targets: [Tests]}}
